@@ -173,13 +173,14 @@ const bumpXY=d=>{const E1=d.LE+d.FW+1,E2=d.L-d.LE-d.RW-1,uy=d.H-d.CT-d.CH-1,a=d.
  const at=y=>A.reduce((m,p)=>Math.abs(p[1]-y)<Math.abs(m[1]-y)?p:m)[0],g=y=>{const x=at(y);return[x-E1,E2-(2*d.WC-x)]};
  let y=uy*.52;while(y<uy-2&&Math.min(...g(y))<2)y+=.5;const[p,q]=g(y);return{y,x:[E1+Math.max(.6,Math.min(1,p/2)),E2-Math.max(.6,Math.min(1,q/2))]}};
 /* louvers in the front wall of the lower front compartment, facing the cab: stamped hoods outside, their openings inside.
-   One column, three high, at the top of the wall. The width (W) and spacing (P), in inches, are estimates. */
-const VENT={cols:1,rows:3,W:9,P:1.55,gap:1.3};let ventTex=null;
+   One column, three high, at the top of the wall. The spacing (P), in inches, is an estimate. */
+const VENT={cols:1,rows:3,W:4.5,P:1.55,gap:1.3},LOWER=10;   // LOWER: depth of the lower compartments; the truck frame and leaf springs sit behind them
+let ventTex=null;
 function ventMat(){if(!ventTex){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d'),shape=()=>{x.beginPath();x.moveTo(6,86);x.quadraticCurveTo(10,8,84,8);x.lineTo(428,8);x.quadraticCurveTo(502,8,506,86);x.closePath()};
     let q=x.createLinearGradient(0,8,0,86);q.addColorStop(0,'#d3d8db');q.addColorStop(.3,'#a9b0b5');q.addColorStop(.56,'#5b6267');q.addColorStop(.62,'#14171a');q.addColorStop(1,'#0b0d0f');shape();x.fillStyle=q;x.fill();
     x.fillStyle='#fbfcfc';x.fillRect(6,86,500,5);ventTex=new THREE.CanvasTexture(c);ventTex.colorSpace=THREE.SRGBColorSpace;ventTex.anisotropy=8}
   return new THREE.MeshStandardMaterial({map:ventTex,alphaTest:.45,roughness:.6,metalness:0})}
-function vents(d,sign,zo,SP,g){const v=VENT,dp=SP-1.5,zc=zo-sign*(dp+.6)/2,y0=GROUND+d.LB+d.FH-1.7,out=[],inn=[],mouth=[];
+function vents(d,sign,zo,SP,g){const v=VENT,dp=Math.min(LOWER,SP-1.5),zc=zo-sign*(dp+.6)/2,y0=GROUND+d.LB+d.FH-1.7,out=[],inn=[],mouth=[];
   for(let c=0;c<v.cols;c++)for(let r=0;r<v.rows;r++){const z=zc+(c-(v.cols-1)/2)*(v.W+v.gap),y=y0-r*v.P;out.push([0,y-.38,z]);mouth.push([-.13,y-.4,z]);inn.push([d.LE+.015,y,z])}
   const hood=new THREE.SphereGeometry(1,20,8,0,Math.PI*2,0,Math.PI/2);hood.scale(.34,.78,v.W/2);row(hood,paint,out,g).castShadow=true;
   const m=new THREE.BoxGeometry(.3,.03,v.W-.5);row(m,cav2,mouth,g);
@@ -200,11 +201,11 @@ function sidePack(d,sign,parent,doorsOut){
   const [fx,fz]=fuelAt(d),cup=sign>0&&fz-2.65>d.LB+0.3&&(fz-2.65>d.WH+0.3||fx+2.65<d.WC-d.WW/2-0.3);if(cup)for(const q of [s,s2])q.holes.push(rrS(5.2,5.2,2.1,fx,fz,THREE.Path));
   for(const [sh,dp,zi] of [[s,SP-RB,RB],[s2,RB,0]]){const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:dp,bevelEnabled:false,curveSegments:16}),paint);m.castShadow=m.receiveShadow=true;
     m.position.set(0,GROUND,sign>0?zo-zi-dp:zo+zi);g.add(m)}
-  // compartment backs: upper compartment is DP deep, lower ones run nearly the full pack depth
+  // compartment backs: upper compartment is DP deep, lower ones are LOWER deep
   const back=(x,y,w,h,depth)=>{depth=Math.min(depth,SP-0.6);const zb=zo-sign*depth;at(B(w,h,0.4,cav),x+w/2,GROUND+y+h/2,zb,g);
     at(B(w,0.3,depth-0.9,liner),x+w/2,GROUND+y+0.15,zo-sign*(depth+0.9)/2,g)};      // floor liner
   at(B(L,H,0.4,paint),L/2,GROUND+H/2,zo-sign*(SP-0.2),g);                    // smooth, flat inner cargo-bed wall
-  back(ux,uy,d.CW,d.CH,d.DP);back(d.LE,fy,d.FW,d.FH,SP-1.5);back(rx,ry,d.RW,d.RH,SP-1.5);
+  back(ux,uy,d.CW,d.CH,d.DP);back(d.LE,fy,d.FW,d.FH,Math.min(LOWER,SP-1.5));back(rx,ry,d.RW,d.RH,Math.min(LOWER,SP-1.5));
   vents(d,sign,zo,SP,g);
   // treadplate cap on top of the pack
   {const ml=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.4,16),M(0xd01622,0.25,0,{emissive:0x420006}));ml.rotation.x=Math.PI/2;at(ml,L-2.5,GROUND+H-Math.max(0.9,(d.CT-LAP-0.95)/2),zo+sign*0.2,g)} // rear side marker on the top rail
