@@ -14,7 +14,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const mv=(v,g,s)=>v+Math.sign(g-v)*Math.min(s,Math.abs(g-v));
 const M=(c,r=0.55,m=0,x={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,envMapIntensity:0.6,...x});
-const paint=M(0xf2f4f5,0.38,0,{envMapIntensity:0.9}),paintIn=M(0xdfe4e7,0.7),liner=M(0xc4cacd,0.45,0.5),cav=M(0xe3e7ea,0.75),
+const paint=M(0xf2f4f5,0.38,0,{envMapIntensity:0.9}),paintIn=M(0xdfe4e7,0.7),liner=M(0xc4cacd,0.45,0.5),cav=M(0xe3e7ea,0.75),cav2=M(0x0e1012,0.9),
  dark=M(0x26292c,0.7),frameM=M(0x3a3f43,0.6,0.3),tread=M(0xb9bfc3,0.35,0.8,{envMapIntensity:1.1}),glass=M(0x2b3a44,0.12,0.2,{envMapIntensity:1.4,side:THREE.DoubleSide}),
  tire=M(0x1b1d1f,0.92),rimM=M(0xc5cbcf,0.3,0.8,{envMapIntensity:1.2}),chrome=M(0xd9dde0,0.2,1,{envMapIntensity:1.3}),lamp=M(0xeef3f6,0.1,0.1),tail=M(0xb3121c,0.35);
 const B=(w,h,d,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.castShadow=m.receiveShadow=true;return m};
@@ -172,6 +172,18 @@ const bumpXY=d=>{const E1=d.LE+d.FW+1,E2=d.L-d.LE-d.RW-1,uy=d.H-d.CT-d.CH-1,a=d.
  for(let i=0;i<=60;i++){const t=i/60,u=1-t,x=u*u*u*a+3*u*u*t*a+3*u*t*t*(a+d.WW*.12)+t*t*t*d.WC,y=3*u*u*t*d.WH*.72+3*u*t*t*d.WH+t*t*t*d.WH,l=Math.hypot(x-d.WC,y-d.WH*.35)||1;A.push([x+2.25*(x-d.WC)/l,y+2.25*(y-d.WH*.35)/l])}
  const at=y=>A.reduce((m,p)=>Math.abs(p[1]-y)<Math.abs(m[1]-y)?p:m)[0],g=y=>{const x=at(y);return[x-E1,E2-(2*d.WC-x)]};
  let y=uy*.52;while(y<uy-2&&Math.min(...g(y))<2)y+=.5;const[p,q]=g(y);return{y,x:[E1+Math.max(.6,Math.min(1,p/2)),E2-Math.max(.6,Math.min(1,q/2))]}};
+/* louvers in the front wall of the lower front compartment, facing the cab: stamped hoods outside, their openings inside.
+   Knapheide lists no louver pattern, so the count and size here are a stand-in: cols x rows, W wide, P apart (inches). */
+const VENT={cols:2,rows:6,W:5.6,P:1.55,gap:1.3};let ventTex=null;
+function ventMat(){if(!ventTex){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d'),shape=()=>{x.beginPath();x.moveTo(6,86);x.quadraticCurveTo(10,8,84,8);x.lineTo(428,8);x.quadraticCurveTo(502,8,506,86);x.closePath()};
+    let q=x.createLinearGradient(0,8,0,86);q.addColorStop(0,'#d3d8db');q.addColorStop(.3,'#a9b0b5');q.addColorStop(.56,'#5b6267');q.addColorStop(.62,'#14171a');q.addColorStop(1,'#0b0d0f');shape();x.fillStyle=q;x.fill();
+    x.fillStyle='#fbfcfc';x.fillRect(6,86,500,5);ventTex=new THREE.CanvasTexture(c);ventTex.colorSpace=THREE.SRGBColorSpace;ventTex.anisotropy=8}
+  return new THREE.MeshStandardMaterial({map:ventTex,alphaTest:.45,roughness:.6,metalness:0})}
+function vents(d,sign,zo,SP,g){const v=VENT,dp=SP-1.5,zc=zo-sign*(dp+.6)/2,y0=GROUND+d.LB+d.FH-3,out=[],inn=[],mouth=[];
+  for(let c=0;c<v.cols;c++)for(let r=0;r<v.rows;r++){const z=zc+(c-(v.cols-1)/2)*(v.W+v.gap),y=y0-r*v.P;out.push([0,y-.38,z]);mouth.push([-.13,y-.4,z]);inn.push([d.LE+.015,y,z])}
+  const hood=new THREE.SphereGeometry(1,20,8,0,Math.PI*2,0,Math.PI/2);hood.scale(.34,.78,v.W/2);row(hood,paint,out,g).castShadow=true;
+  const m=new THREE.BoxGeometry(.3,.03,v.W-.5);row(m,cav2,mouth,g);
+  const f=new THREE.PlaneGeometry(v.W,1.05);f.rotateY(Math.PI/2);row(f,ventMat(),inn,g)}
 function sidePack(d,sign,parent,doorsOut){
   const L=d.L,H=d.H,SP=(d.BW-d.FL)/2,zo=sign*d.BW/2;          // outer skin at zo, inner wall at zo - sign*SP
   const g=new THREE.Group();parent.add(g);
@@ -193,6 +205,7 @@ function sidePack(d,sign,parent,doorsOut){
     at(B(w,0.3,depth-0.9,liner),x+w/2,GROUND+y+0.15,zo-sign*(depth+0.9)/2,g)};      // floor liner
   at(B(L,H,0.4,paint),L/2,GROUND+H/2,zo-sign*(SP-0.2),g);                    // smooth, flat inner cargo-bed wall
   back(ux,uy,d.CW,d.CH,d.DP);back(d.LE,fy,d.FW,d.FH,SP-1.5);back(rx,ry,d.RW,d.RH,SP-1.5);
+  vents(d,sign,zo,SP,g);
   // treadplate cap on top of the pack
   {const ml=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.4,16),M(0xd01622,0.25,0,{emissive:0x420006}));ml.rotation.x=Math.PI/2;at(ml,L-2.5,GROUND+H-Math.max(0.9,(d.CT-LAP-0.95)/2),zo+sign*0.2,g)} // rear side marker on the top rail
   // molded fender flare around the wheel arch
