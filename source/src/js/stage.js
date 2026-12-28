@@ -173,13 +173,13 @@ const bumpXY=d=>{const E1=d.LE+d.FW+1,E2=d.L-d.LE-d.RW-1,uy=d.H-d.CT-d.CH-1,a=d.
  const at=y=>A.reduce((m,p)=>Math.abs(p[1]-y)<Math.abs(m[1]-y)?p:m)[0],g=y=>{const x=at(y);return[x-E1,E2-(2*d.WC-x)]};
  let y=uy*.52;while(y<uy-2&&Math.min(...g(y))<2)y+=.5;const[p,q]=g(y);return{y,x:[E1+Math.max(.6,Math.min(1,p/2)),E2-Math.max(.6,Math.min(1,q/2))]}};
 /* louvers in the front wall of the lower front compartment, facing the cab: stamped hoods outside, their openings inside.
-   Knapheide lists no louver pattern, so the count and size here are a stand-in: cols x rows, W wide, P apart (inches). */
-const VENT={cols:2,rows:6,W:5.6,P:1.55,gap:1.3};let ventTex=null;
+   One column, three high, at the top of the wall. The width (W) and spacing (P), in inches, are estimates. */
+const VENT={cols:1,rows:3,W:9,P:1.55,gap:1.3};let ventTex=null;
 function ventMat(){if(!ventTex){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d'),shape=()=>{x.beginPath();x.moveTo(6,86);x.quadraticCurveTo(10,8,84,8);x.lineTo(428,8);x.quadraticCurveTo(502,8,506,86);x.closePath()};
     let q=x.createLinearGradient(0,8,0,86);q.addColorStop(0,'#d3d8db');q.addColorStop(.3,'#a9b0b5');q.addColorStop(.56,'#5b6267');q.addColorStop(.62,'#14171a');q.addColorStop(1,'#0b0d0f');shape();x.fillStyle=q;x.fill();
     x.fillStyle='#fbfcfc';x.fillRect(6,86,500,5);ventTex=new THREE.CanvasTexture(c);ventTex.colorSpace=THREE.SRGBColorSpace;ventTex.anisotropy=8}
   return new THREE.MeshStandardMaterial({map:ventTex,alphaTest:.45,roughness:.6,metalness:0})}
-function vents(d,sign,zo,SP,g){const v=VENT,dp=SP-1.5,zc=zo-sign*(dp+.6)/2,y0=GROUND+d.LB+d.FH-3,out=[],inn=[],mouth=[];
+function vents(d,sign,zo,SP,g){const v=VENT,dp=SP-1.5,zc=zo-sign*(dp+.6)/2,y0=GROUND+d.LB+d.FH-1.7,out=[],inn=[],mouth=[];
   for(let c=0;c<v.cols;c++)for(let r=0;r<v.rows;r++){const z=zc+(c-(v.cols-1)/2)*(v.W+v.gap),y=y0-r*v.P;out.push([0,y-.38,z]);mouth.push([-.13,y-.4,z]);inn.push([d.LE+.015,y,z])}
   const hood=new THREE.SphereGeometry(1,20,8,0,Math.PI*2,0,Math.PI/2);hood.scale(.34,.78,v.W/2);row(hood,paint,out,g).castShadow=true;
   const m=new THREE.BoxGeometry(.3,.03,v.W-.5);row(m,cav2,mouth,g);
