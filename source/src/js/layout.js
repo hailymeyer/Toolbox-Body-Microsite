@@ -2,6 +2,8 @@
 import {SYSTEMS} from './catalog.js';
 
 /* Body dimensions, inches. DP is the compartment depth; the horizontal opening is CW x CH. */
+/* depth lost to the door and its frame: a 14.5 in. deep compartment has about 12.75 in. clear with the door shut. Boxes are checked against the clear depth. */
+export const DOOR=1.75;
 export const BODY={L:97.25,H:44,BW:78,FL:38,FT:28,TG:12,WC:53.625,CW:93.5,CH:17.5,CT:3.625,DP:20,LB:1.5,LE:1.25,FW:28.75,FH:16.5,RW:18.75,RH:16.5,WW:38,WH:16};
 /* Cab shelving, each side. w, h, d are the space for boxes; x0, x1, y, z place that space in the 3D cab.
    Estimated from Knapheide's photos and brochure, because no dimensions are published. Replace w, h and d with the engineering numbers. */
@@ -39,7 +41,7 @@ export function choices(where){
   if(where.area=='cab'){const B=BAYS[where.bay],p=cfg.cab[where.side][where.bay],o=items(p),room=B.h-hgt(p);
     return BOXES.filter(b=>b.d<=B.d&&b.w<=B.w+EPS&&b.h<=room+EPS&&(!o[0]||fam(b.sys)==fam(o[0].sys)))}
   const p=cfg[where.side][where.i],o=items(p),room=BODY.CW-used(where.side)+wid(p),high=BODY.CH-hgt(p);
-  return BOXES.filter(b=>b.d<=BODY.DP+EPS&&b.h<=high+EPS&&Math.max(bw(b),wid(p))<=room+EPS&&(!o[0]||fam(b.sys)==fam(o[0].sys)))}
+  return BOXES.filter(b=>b.d<=BODY.DP-DOOR+EPS&&b.h<=high+EPS&&Math.max(bw(b),wid(p))<=room+EPS&&(!o[0]||fam(b.sys)==fam(o[0].sys)))}
 export const stackAt=w=>w.area=='cab'?cfg.cab[w.side][w.bay]:cfg[w.side][w.i];
 export const canAddPosition=s=>cfg[s].length<MAXPOS&&cfg[s].every(p=>p.length)&&BODY.CW-used(s)>=9.8*2-EPS&&BOXES.some(b=>bw(b)<=BODY.CW-used(s));
 
@@ -54,7 +56,7 @@ function choose(all,H,n){const seen=new Map(),types=new Set(),res=[];
       const W=Math.max(...s.p.map(b=>b.w*qty(b)));for(const b of s.p)if(b.w*qty(b)<W-4)v-=.5;if(v>bs){bs=v;best=s}}
     if(!best)break;res.push(sortStack(best.p.map(b=>b.m).sort((a,b)=>get(b).h-get(a).h)));for(const b of best.p){seen.set(b.m,(seen.get(b.m)||0)+1);types.add(b.t)}}
   return res}
-export function fillSide(side,sys){const list=BOXES.filter(b=>b.sys==sys&&b.d<=BODY.DP&&b.h<=BODY.CH);if(!list.length)return;
+export function fillSide(side,sys){const list=BOXES.filter(b=>b.sys==sys&&b.d<=BODY.DP-DOOR&&b.h<=BODY.CH);if(!list.length)return;
   const wide=Math.max(...list.filter(b=>qty(b)==1).map(b=>b.w)),n=Math.min(MAXPOS,Math.max(4,Math.floor(BODY.CW/wide+EPS)));
   const r=choose(stacks(list,BODY.CH,BODY.CW/n,qty),BODY.CH,n);cfg[side]=r.concat(Array.from({length:Math.max(0,4-r.length)},()=>[]))}
 export function fillCab(side,sys){for(const [k,B] of Object.entries(BAYS)){const H=k=='upper'?Math.min(B.h,8):B.h,list=BOXES.filter(b=>b.sys==sys&&b.d<=B.d&&b.w<=B.w&&b.h<=H);
@@ -72,7 +74,7 @@ export function fromHash(h){const q=Object.fromEntries(String(h||'').replace(/^#
   if(q.system&&SYSTEMS.some(s=>s.name==q.system)){for(const s in SIDES){fillSide(s,q.system);fillCab(s,q.system)}}
   return q}
 /* drop anything that no longer fits, for links made with older sizes */
-function trim(s){for(const p of cfg[s])while(p.length&&(hgt(p)>BODY.CH+EPS||items(p).some(b=>b.d>BODY.DP)))p.pop();while(used(s)>BODY.CW+EPS)cfg[s][cfg[s].length-1].length?cfg[s][cfg[s].length-1].pop():cfg[s].pop()}
+function trim(s){for(const p of cfg[s])while(p.length&&(hgt(p)>BODY.CH+EPS||items(p).some(b=>b.d>BODY.DP-DOOR)))p.pop();while(used(s)>BODY.CW+EPS)cfg[s][cfg[s].length-1].length?cfg[s][cfg[s].length-1].pop():cfg[s].pop()}
 const KEY='knapheide-modular-layout';
 export const save=()=>{try{localStorage.setItem(KEY,toHash())}catch{}};
 export const load=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
