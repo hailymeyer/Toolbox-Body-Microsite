@@ -6,7 +6,7 @@ A small static site about carrying modular tool boxes in the back of the cab and
 - `index.html` is the marketing page.
 - `build.html` is the layout builder, for both the body compartment and the cab shelving.
 
-There is no server, database, analytics or cookie. A visitor's layout is kept in their own browser and in the link they copy.
+There is no server, database, analytics or cookie. A visitor's layout is kept in their own browser and in the link they copy. The browser also remembers which tips the visitor has already followed.
 
 ## What is where
 

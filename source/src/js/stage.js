@@ -502,7 +502,7 @@ function boxesGroup(d,api){
     const p=api.cfg[side],ws=p.map(api.wid),blank=ws.filter(w=>!w).length,free=Math.max(0,d.CW-api.used(side)),
       ew=blank?Math.min(d.CW/p.length,free/blank):0,gap=Math.max(0,free-ew*blank)/(p.length+1);
     let x0=(d.L-d.CW)/2+gap;
-    p.forEach((stack,i)=>{const w=ws[i]||ew;let up=0;const S={side,sign,items:[],d,cx:x0+w/2};
+    p.forEach((stack,i)=>{const w=ws[i]||ew;let up=0;const S={side,sign,i,items:[],d,cx:x0+w/2};
       for(const b of api.items(stack)){const n=api.qty(b),bx=x0+(w-api.bw(b))/2;
         for(let q=0;q<n;q++){const make=B3[b.m];let m,mdl=null;
           if(make){mdl=make();m=mdl.root}
@@ -521,7 +521,7 @@ function cabBoxesGroup(api){const g=new THREE.Group();g.userData.items=[];if(!TR
   const fx=-(TR.back+2)+CAR.shelf,up=CAR.lift||0;
   for(const [side,sign] of [['street',1],['curb',-1]])for(const [bay,B] of Object.entries(api.bays)){const stack=api.cfg.cab[side][bay];let h=0;
     for(const b of api.items(stack)){const n=api.cabQty(b,B);
-      for(let q=0;q<n;q++){const mdl=BUILD[b.m](),m=mdl.root;m.position.set(fx+(B.x0+B.x1)/2+(q-(n-1)/2)*b.w,up+B.y+h,sign*(B.z-b.d/2));m.rotation.y=sign>0?0:Math.PI;m.userData.bay={side,bay};g.add(m);g.userData.items.push(mdl)}
+      for(let q=0;q<n;q++){const mdl=BUILD[b.m](),m=mdl.root;m.position.set(fx+(B.x0+B.x1)/2+(q-(n-1)/2)*b.w,up+B.y+h,sign*(B.z-b.d/2));m.rotation.y=sign>0?0:Math.PI;m.userData.bay={side,bay};m.userData.size=[b.h,b.d];g.add(m);g.userData.items.push(mdl)}
       h+=b.h}}
   return g}
 
@@ -612,7 +612,7 @@ function rebuild(){const api=window.cfgAPI;if(!api)return;const d=api.cfg.dims,t
   for(const o of [body?.g,boxes,truck])if(o)scene.remove(o);
   const was=body;body=bodyGroup(d);
   if(was){for(const s of ['street','curb'])body.sides[s].forEach((dr,i)=>{dr.t=was.sides[s][i].t});body.gate.t=was.gate.t;body.fuel.t=was.fuel.t}   // doors stay as they were
-  const td=truck?.userData.doors;truck=truckGroup(d);if(td)truck.userData.doors.forEach((q,i)=>{q.t=td[i]?.t||0});boxes=boxesGroup(d,api);active=pending=null;hint();
+  const td=truck?.userData.doors;truck=truckGroup(d);if(td)truck.userData.doors.forEach((q,i)=>{q.t=td[i]?.t||0});boxes=boxesGroup(d,api);active=pending=later=null;hint();
   scene.add(body.g,truck,boxes);
   // center the scene on the body
   const cx=d.L/2-40;for(const o of [body.g,truck,boxes])o.position.x=-cx;
@@ -633,6 +633,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   if(dirty)rebuild();
   if(tw){const k=sm((now-tw.t0)/800);camera.position.lerpVectors(tw.from,tw.to,k);controls.target.lerpVectors(tw.tf,tw.tt,k);if(k>=1)tw=null}
   if(active){const S=active;if(stepStack(S,reduce?99:dt)){active=null;if(pending&&want[pending.side][0]){active=pending;planStack(active)}pending=null;hint()}}
+  if(later&&topOpen(later.side)){const S=later;later=null;if(active!==S||!S.goal)tapStack(S)}
   if(boxes)for(const S of boxes.userData.stacks)for(const it of S.items)it.mdl?.tick?.(reduce?99:dt);
   if(cabs)for(const m of cabs.userData.items)m.tick?.(reduce?99:dt);
   if(body)for(const s of ['street','curb'])for(const [i,dr] of body.sides[s].entries()){const to=want[s][i]||(!i&&active&&active.side===s)?1:0;dr.t=mv(dr.t,to,reduce?1:dt*1.3);const a=dr.ang*sm(dr.t);dr.axis=='x'?dr.pv.rotation.x=a:dr.pv.rotation.y=a;
@@ -642,7 +643,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   if(body?.fuel){const f=body.fuel;f.t=mv(f.t??0,want.fuel,reduce?1:dt*1.8);f.pv.rotation.y=-1.65*sm(f.t)}
   controls.update();renderer.render(scene,camera)}
 let curView='overview',listener=null;
-const state=()=>({view:curView,ready,loading:carMsg,cab:cabOpen(),gate:!!want.gate,street:anyOpen('street'),curb:anyOpen('curb'),out:active&&active.goal?active.side:'',spin:!!controls?.autoRotate});
+const state=()=>({view:curView,ready,loading:carMsg,cab:cabOpen(),gate:!!want.gate,street:anyOpen('street'),curb:anyOpen('curb'),top:{street:!!want.street[0],curb:!!want.curb[0]},out:active&&active.goal?active.side:'',outAt:active&&active.goal?active.i:-1,spin:!!controls?.autoRotate});
 function bar(){listener?.(state())}
 /* open or close one door (i = 0 top, 1 front lower, 2 rear lower), or a whole side when i is left out. Boxes go back in before the top door closes */
 function setDoor(s,on,i){if(i==null)want[s].fill(on);else want[s][i]=on;if(!want[s][0]&&active?.side===s){active.goal=0;pending=null}if(!want[s][0]&&pending?.side===s)pending=null;hint();bar()}
@@ -663,21 +664,45 @@ function pick(e,quick){if(!body)return null;const r=renderer.domElement.getBound
   return null}
 const topOpen=s=>body.sides[s][0].t>0.97;
 function onTap(e){if(!ready)return;const h=pick(e);if(!h)return;
-  if(h.fuel){want.fuel=1-want.fuel;return}
-  if(h.bay){onBay?.(h.bay);return}
-  if(h.cab){const w=want.cab[h.cab.side];w[h.cab.i]=1-w[h.cab.i];bar();return}
-  if(h.gate){want.gate=1-want.gate;hint();bar();return}
-  if(h.door){const {side,i}=h.door;if(h.inside&&!i&&active?.side===side)return;setDoor(side,1-want[side][i],i);return}
-  const S=h.stack;if(active===S){S.goal=S.goal?0:1;if(S.goal){pending=null;want[S.side][0]=1}hint();bar();return}
-  if(!topOpen(S.side))return;
+  if(h.fuel){want.fuel=1-want.fuel;onAct?.('door');return}
+  if(h.bay){onAct?.('bay');onBay?.(h.bay);return}
+  if(h.cab){const w=want.cab[h.cab.side];w[h.cab.i]=1-w[h.cab.i];onAct?.('cab');bar();return}
+  if(h.gate){want.gate=1-want.gate;onAct?.('door');bar();return}
+  if(h.door){const {side,i}=h.door;if(h.inside&&!i&&active?.side===side)return;onAct?.('door');setDoor(side,1-want[side][i],i);return}
+  if(active===h.stack||topOpen(h.stack.side))tapStack(h.stack);else if(want[h.stack.side][0])later=h.stack}      // door still on its way down: go when it is open
+/* one stack out onto the open door, or back in */
+function tapStack(S){
+  if(active===S){S.goal=S.goal?0:1;if(S.goal){pending=null;want[S.side][0]=1}onAct?.(S.goal?'out':'back');bar();return}
   if(active){active.goal=0;pending=S}else{active=S;planStack(S)}
-  hint()}
+  onAct?.('out');bar()}
+const drawersOnly=S=>S.items.every(it=>it.kind==='drawer');
+/* what a tap would do here, for the label that follows the mouse */
+function told(h){if(!h||h.stack&&active!==h.stack&&!want[h.stack.side][0]||h.inside&&h.door&&!h.door.i&&active?.side===h.door.side)return null;
+  if(h.stack)return {what:drawersOnly(h.stack)?'drawers':'boxes',on:active===h.stack&&!!h.stack.goal};
+  if(h.door)return {what:'door',on:!!want[h.door.side][h.door.i]};if(h.cab)return {what:'door',on:!!want.cab[h.cab.side][h.cab.i]};
+  return h.gate?{what:'gate',on:!!want.gate}:h.fuel?{what:'fuel',on:!!want.fuel}:{what:'bay'}}
+/* where on the stage a tip should point: the stack nearest the middle, the stack that is out, a door or a cab shelf */
+function anchor(k,s){if(!ready||!body||!boxes)return null;const g=s=='street'?1:-1,d=window.cfgAPI.cfg.dims,p=new THREE.Vector3(),z=g*(d.BW/2+0.5);let on=true,kind='';
+  const own=()=>boxes.userData.stacks.filter(S=>S.side===s);
+  if(k=='stack'||k=='back'){const S=k=='back'?active:own().sort((a,b)=>Math.abs(a.cx-d.L/2)-Math.abs(b.cx-d.L/2))[0];if(!S||S.side!==s)return null;kind=drawersOnly(S)?'drawers':'boxes';
+    const it=S.items.find(q=>q.anchor)||S.items[0];p.copy(it.node.position);p.x+=boxes.position.x;p.y+=it.h*0.55;p.z+=g*it.dz/2}
+  else if(k=='door')p.set(d.LE+d.FW*0.42+body.g.position.x,GROUND+d.LB+d.FH*0.55,z);
+  else if(k=='top')p.set(d.L/2+body.g.position.x,GROUND+d.H-d.CT-d.CH/2,z);
+  else if(!TR||!truck)return null;
+  else if(k=='cab'){const q=truck.userData.doors.find(q=>q.side===s&&q.i===1),D=CAR.doors[1];if(!q)return null;q.pv.updateWorldMatrix(true,false);q.pv.localToWorld(p.set((D.x[0]+D.x[1])/2-D.hx,44,-1))}
+  else{const m=cabs?.children.find(m=>m.userData.bay?.side===s);if(!m)return null;p.copy(m.position);p.x+=cabs.position.x;p.y+=m.userData.size[0]*0.5;p.z+=g*m.userData.size[1]/2}
+  if((camera.position.z-p.z)*g<4)on=false;p.project(camera);const c=renderer.domElement;
+  return {x:(p.x+1)/2*c.clientWidth,y:(1-p.y)/2*c.clientHeight,on:on&&p.z<1,kind}}
 st.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
 st.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<7&&performance.now()-down.t<600)onTap(e);down=null});
-let hov=0;st.addEventListener('pointermove',e=>{if(!ready||e.pointerType!=='mouse'||e.buttons||performance.now()-hov<70)return;hov=performance.now();const h=pick(e,true);st.style.cursor=h&&(!h.stack||active===h.stack||topOpen(h.stack.side))?'pointer':''});
+st.addEventListener('pointerdown',()=>onHover?.(null));st.addEventListener('pointerleave',()=>onHover?.(null));
+let hov=0;st.addEventListener('pointermove',e=>{if(!ready||e.pointerType!=='mouse'||e.buttons||performance.now()-hov<70)return;hov=performance.now();const t=told(pick(e,true)),r=st.getBoundingClientRect();st.style.cursor=t?'pointer':'';onHover?.(t,e.clientX-r.left,e.clientY-r.top)});
 /* what the page uses: update after a change, aim the camera, open and close, and listen for state */
-let onBay=null;
-stage={update(){dirty=true},view:go,start(v){firstView=v||firstView;if(!ready)init();else go(firstView)},listen(f){listener=f;bar()},onBay(f){onBay=f},
+let onBay=null,onAct=null,onHover=null,later=null;
+stage={update(){dirty=true},view:go,start(v){firstView=v||firstView;if(!ready)init();else go(firstView)},listen(f){listener=f;bar()},onBay(f){onBay=f},onAct(f){onAct=f},onHover(f){onHover=f},anchor,
+  /* what stands at one position, and taking it out or putting it back from a button */
+  holds(side,i){const S=boxes?.userData.stacks.find(S=>S.side===side&&S.i===i);return S?drawersOnly(S)?'drawers':'boxes':''},
+  take(side,i){const S=boxes?.userData.stacks.find(S=>S.side===side&&S.i===i);if(!S)return;if(topOpen(side)||active===S)tapStack(S);else{later=S;setDoor(side,1,0)}},
   doors(side,on){setDoor(side,on?1:0)},top(side,on){setDoor(side,on?1:0,0)},gate(on){want.gate=on?1:0;bar()},cab(side,on){want.cab[side][1]=on?1:0;bar()},cabAll(on){for(const k in want.cab)want.cab[k].fill(on?1:0);bar()},
   closeAll(){for(const k of ['street','curb'])setDoor(k,0);for(const k in want.cab)want.cab[k].fill(0);want.gate=want.fuel=0;bar()},
   putBack(){if(active){active.goal=0;pending=null;bar()}},spin(on){if(ready){controls.autoRotate=on;bar()}},state};
