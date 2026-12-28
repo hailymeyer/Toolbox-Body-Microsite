@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Build your storage layout | Knapheide</title>
+<meta name="description" content="Fill the expanded horizontal compartment and the back of the cab with the modular tool boxes you use, in 3D, and see what fits.">
+%ROBOTS%<link rel="icon" href="img/favicon.png">
+<link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css"><link rel="stylesheet" href="css/build.css">
+</head>
+<body class="builder">
+<a class="skip" href="#panel">Skip to the layout controls</a>
+<header class="top"><div class="wrap">
+  <a href="https://www.knapheide.com/"><img src="img/knapheide-logo-white.png" width="300" height="93" alt="Knapheide"></a>
+  <a class="name" href="index.html">Modular tool storage</a>
+  <a class="btn paper" href="https://www.knapheide.com/request-a-consult" style="margin-left:auto">Request a consultation</a>
+</div></header>
+<main class="bench">
+  <h1 class="sr">Build your storage layout</h1>
+  <section class="view" aria-label="Your truck">
+    <div class="frame">
+      <div id="stage" role="img" aria-label="3D view of the truck with your boxes. The same layout is listed in the controls."></div>
+      <div id="flat" hidden></div>
+      <p id="stagemsg" class="msg">Loading the truck…</p>
+      <div class="seg mode" role="group" aria-label="Kind of view"><button type="button" data-mode="3d" aria-pressed="true">3D</button><button type="button" data-mode="2d" aria-pressed="false">Side view</button></div>
+      <div class="tools" id="tools"></div>
+      <p class="tip" id="tip" role="status"></p>
+    </div>
+  </section>
+  <section class="panel" id="panel" aria-label="Layout controls">
+    <fieldset class="trucksel"><legend>Truck</legend><div id="trucksel"></div></fieldset>
+    <div class="sys"><label for="system">Box system</label><div class="row"><select id="system"></select><button class="btn" type="button" id="fill">Fill the truck</button></div></div>
+    <div class="areas" role="tablist" aria-label="Storage area"><button type="button" role="tab" id="tab-comp" data-area="comp" aria-controls="area" aria-selected="true">Body compartment</button><button type="button" role="tab" id="tab-cab" data-area="cab" aria-controls="area" aria-selected="false" tabindex="-1">Back of the cab</button></div>
+    <div id="area" role="tabpanel" aria-labelledby="tab-comp"></div>
+    <div class="sum" id="sum"></div>
+  </section>
+</main>
+<dialog id="pick" aria-labelledby="pickh"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<section class="sheet" id="sheet" aria-hidden="true"></section>
+<script type="module" src="js/builder.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "knapheide-modular-storage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Microsite: modular tool boxes in the cab and in the expanded horizontal compartment",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "release": "node build.mjs --release"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0",
+    "@fontsource-variable/montserrat": "5.1.0"
+  }
+}
