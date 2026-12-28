@@ -13,7 +13,7 @@ window.cfgAPI={cfg,items:L.items,wid:L.wid,used:L.used,qty:L.qty,bw:L.bw,bays:BA
 const sysNow=()=>{for(const s in SIDES)for(const p of [...cfg[s],...Object.values(cfg.cab[s])]){const b=L.items(p)[0];if(b)return b.sys}return SYSTEMS[0].name};
 
 /* ---- fixed controls ---- */
-$('trucksel').innerHTML=Object.entries(TRUCKS).map(([k,t])=>`<label><img src="img/cab-${k}.webp" alt="" width="330" height="160" loading="lazy">${t.name}<input type="radio" name="truck" value="${k}"${cfg.truck==k?' checked':''}></label>`).join('');
+$('trucksel').innerHTML=Object.entries(TRUCKS).map(([k,t])=>`<label><img src="img/truck-${k}.webp" alt="" width="1175" height="464" loading="lazy">${t.name}<input type="radio" name="truck" value="${k}"${cfg.truck==k?' checked':''}></label>`).join('');
 $('trucksel').onchange=e=>{cfg.truck=e.target.value;change()};
 $('system').innerHTML=SYSTEMS.map(s=>`<option>${esc(s.name)}</option>`).join('');$('system').value=sysNow();
 $('fill').onclick=()=>{const v=$('system').value,had=touched;for(const s in SIDES){L.fillSide(s,v);L.fillCab(s,v)}sel=area=='cab'?'lower':0;change();say(`Filled with ${v}. Change any stack below.`)};
