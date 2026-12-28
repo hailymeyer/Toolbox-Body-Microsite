@@ -46,6 +46,7 @@ Until a build is made with `INDEX=yes`, both pages carry a `noindex` tag. The pr
 - [ ] **Cab shelving inside dimensions.** `BAYS` in `layout.js` holds estimates taken from photos. Replace them with the real width, height and depth of the lower and upper bays.
 - [ ] **Font.** Knapheide.com uses HCo Gotham. The site names it first and falls back to Montserrat. Add the Gotham web font link that Knapheide.com uses to the head of both pages, with the subdomain covered by the font license.
 - [ ] **Claims.** Compartment depths, floor widths, lock features, warranty and shelving weights come from Knapheide.com. Have product and marketing confirm them.
+- [ ] **Louvers in the 3D truck.** The page says both front lower vertical compartments are vented. The 3D body doesn't show the louvers yet, because their position is still needed. The inverter and chargers in that picture are examples.
 - [ ] **Other companies' names.** Tool and truck brands are named to describe fit. Have legal confirm the wording in the footer.
 - [ ] **Consultation link.** Buttons go to https://www.knapheide.com/request-a-consult.
 
