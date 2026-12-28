@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#dd0330"/>
+  <g transform="translate(256 256) scale(1.04) translate(-256 -268)">
+    <!-- top box: handle, lid, latches -->
+    <path d="M200 142v-20a22 22 0 0 1 22-22h68a22 22 0 0 1 22 22v20" fill="none" stroke="#fff" stroke-width="24" stroke-linejoin="round"/>
+    <path d="M122 142h268a18 18 0 0 1 18 18v34H104v-34a18 18 0 0 1 18-18z" fill="#fff"/>
+    <path d="M104 208h304v46a14 14 0 0 1-14 14H118a14 14 0 0 1-14-14z" fill="#fff"/>
+    <g fill="#133156"><rect x="150" y="178" width="38" height="52" rx="7"/><rect x="324" y="178" width="38" height="52" rx="7"/></g>
+    <!-- bottom box: deeper, two latches and a drawer pull -->
+    <path d="M100 284h312a16 16 0 0 1 16 16v30H84v-30a16 16 0 0 1 16-16z" fill="#fff"/>
+    <path d="M84 344h344v74a18 18 0 0 1-18 18H102a18 18 0 0 1-18-18z" fill="#fff"/>
+    <g fill="#133156"><rect x="134" y="314" width="42" height="56" rx="7"/><rect x="336" y="314" width="42" height="56" rx="7"/><rect x="212" y="384" width="88" height="20" rx="10"/></g>
+  </g>
+</svg>

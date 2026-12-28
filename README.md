@@ -12,12 +12,13 @@ There is no server, database, analytics or cookie. A visitor's layout is kept in
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `build.html`, `css/`, `js/`, `img/`, `fonts/` | The finished site. GitHub Pages serves these. Don't edit them by hand; the next release replaces them. |
+| `index.html`, `build.html`, `site.webmanifest`, `css/`, `js/`, `img/`, `fonts/` | The finished site. GitHub Pages serves these. Don't edit them by hand; the next release replaces them. |
 | `source/src/index.html` | Marketing page text and layout |
 | `source/src/build.html`, `source/src/js/builder.js` | Layout builder page and its controls |
 | `source/src/js/layout.js` | Compartment and cab shelf dimensions, and the rules for what fits |
 | `source/src/js/catalog.js` | The 97 boxes: names, model numbers and sizes |
 | `source/src/js/stage.js`, `boxes3d.js`, `trucks/` | The 3D truck, body and boxes |
+| `source/src/site.webmanifest`, `source/src/img/icon-*` | Home Screen icon, and the name shown under it |
 | `source/src/css/` | Styles. Colors and type are listed at the top of `site.css`. |
 
 ## Change something
